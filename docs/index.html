@@ -79,7 +79,7 @@ const S={side:'staff',tab:{staff:'home',admin:'read'},open:null,fixing:null,sure
 const P=i=>D.people.find(p=>p.id===i)||{id:i,name:'名簿にいない人',nick:''},nm=i=>P(i).name;
 const cc=c=>D.cats[c]||'#5d6b72';
 const who=(to,from)=>D.people.filter(p=>!p.off&&p.id!==from&&(to.includes('all')||to.includes(p.id)));
-const tl=to=>to.map(t=>t==='all'?'全員':P(t).name+'さん').join('・');
+const tl=to=>to.map(t=>t==='all'?'全員':P(t).name).join('・');
 const all=n=>n.ids.map(P).filter(p=>!p.off||n.read[p.id]);
 const wait=n=>new Set(n.fixes.filter(f=>!f.done).map(f=>f.pid));
 const yet=n=>{const w=wait(n);return all(n).filter(p=>!n.read[p.id]&&!w.has(p.id))};
@@ -94,14 +94,14 @@ const inp=(id,l,x='')=>`<label for="${id}">${l}</label><input id="${id}" value="
 const mine=n=>D.admin||n.from===D.me;
 const fixItem=(n,f)=>{let b='';if(!f.done&&mine(n))b=S.sure==='f'+f.id?`<div class="off"><button class="li" data-a="fixed:${f.id}:1">直したことをグループに知らせる</button><button class="li" data-a="fixed:${f.id}:0">知らせずに記録だけする</button><button data-a="nodel" style="color:var(--sub);border:0;font-weight:500">やめる</button></div>`:`<button class="li" data-a="nodel:f${f.id}">直しました</button>`;
 if(!f.done&&(f.pid===D.me||D.admin)&&S.sure!=='f'+f.id)b+=S.sure==='d'+f.id?`<div class="off"><button data-a="delfix:${f.id}">取り下げる</button><button class="li" data-a="nodel">やめる</button></div>`:`<button data-a="nodel:d${f.id}" style="color:var(--sub);font-size:14px">取り下げる</button>`;
-return`<div class="fxi"><small>${E(nm(f.pid))}さん　${ft(f.at)}　${f.done?`<span class="done">直しました（${ft(f.done)}）</span>`:'<span class="tag ng">直し待ち</span>'}</small><p>${E(f.text)}</p>${b}</div>`};
+return`<div class="fxi"><small>${E(nm(f.pid))}　${ft(f.at)}　${f.done?`<span class="done">直しました（${ft(f.done)}）</span>`:'<span class="tag ng">直し待ち</span>'}</small><p>${E(f.text)}</p>${b}</div>`};
 const fixes=n=>n.fixes.length?`<div class="fx"><b>修正希望（${n.fixes.length}件）</b>${n.fixes.map(f=>fixItem(n,f)).join('')}</div>`:'';
 const fixForm=n=>n.from===D.me?'':S.fixing===n.id?`<label for="fixtext">直してほしいこと</label><textarea id="fixtext" maxlength="1000" placeholder="例：3枚目の「Canva」のつづりが違います">${E(S.d.fixtext)}</textarea><p class="sub">書いた内容は、ほかの確認する人にも見えます。</p><div class="btns"><button class="go" data-a="fix:${n.id}">修正希望を送る</button><button class="li" data-a="fixno">やめる</button></div>`:`<button class="li wide" data-a="fixopen:${n.id}">修正希望を書く</button>`;
 const card=(n,b='',fx=true)=>`<article class="item" style="border-left-color:${cc(n.cat)}">${ctag(n.cat)}<span class="tag">${E(tl(n.to))} 宛</span><h4>${E(n.title)}</h4>${n.body?`<p>${E(n.body)}</p>`:''}${n.url?`<button class="li wide" data-a="url:${n.id}">確認するものを開く</button>`:''}<p class="sub">${E(nm(n.from))} より　${ft(n.at)}</p>${fx?fixes(n):''}${b}</article>`;
 const V={staff:{
 home(){const m=D.me,mn=D.notes.filter(n=>n.ids.includes(m)),a=mn.filter(n=>!n.read[m]),b=mn.filter(n=>n.read[m]),sent=D.notes.filter(n=>n.from===m),o=D.notes.filter(n=>n.from!==m&&!n.ids.includes(m)),
 more=(h,t,l,f)=>l.length?`<h3>${h}</h3>${t?`<p class="sub">${t}</p>`:''}${l.slice(0,3).map(f).join('')}${l.length>3?`<details class="item"><summary>前の共有も見る（${l.length-3}件）</summary>${l.slice(3).map(f).join('')}</details>`:''}`:'';
-return`<div class="me">${av(P(m))}<span>${E(nm(m))} さん</span><button class="li" data-a="reload">更新</button></div>
+return`<div class="me">${av(P(m))}<span>${E(nm(m))}</span><button class="li" data-a="reload">更新</button></div>
 <h2>${a.length?`まだ確認していない共有が${a.length}件`:'共有はすべて確認ずみです'}</h2>${a.map(n=>card(n,`${wait(n).has(m)?'<p class="sub">修正希望を送りました。直ったら、もう一度見て「確認しました」を押してください。</p>':''}<div class="btns"><button class="go" data-a="read:${n.id}">${wait(n).has(m)?'確認しました':'確認しました（直しなし）'}</button>${fixForm(n)}</div>`)).join('')}
 ${more('確認ずみの共有','',b,n=>card(n,`<p class="done">${ft(n.read[m])} に確認しました</p>${fixForm(n)}`))}
 ${more('ほかの人宛ての共有','読むだけで大丈夫です。気づいたことがあれば修正希望も送れます。',o,n=>card(n,fixForm(n)))}
@@ -111,7 +111,7 @@ admin:{
 read(){return`<h2>共有事項の確認</h2>${D.notes.map(n=>{const a=all(n).length,y=yet(n).length,w=wait(n).size,r=a-y-w;return`<article class="item" style="border-left-color:${cc(n.cat)}">${ctag(n.cat)}<span class="tag ${y?'ng':''}">${y?`まだ ${y}人`:w?'まだの人はいません':'全員が確認ずみ'}</span>${w?`<span class="tag ng">直し待ち ${open(n)}件</span>`:''}<h4>${E(n.title)}</h4>${bar(r,a)}<p class="sub">${a}人のうち${r}人が確認　${E(nm(n.from))}　${ft(n.at)}</p><button class="li" data-a="open:n:${n.id}">くわしく見る</button></article>`}).join('')||'<p>まだ共有はありません。</p>'}`},
 fix(){const L=D.notes.flatMap(n=>n.fixes.map(f=>({n,f}))),a=L.filter(x=>!x.f.done).sort((x,y)=>x.f.at.localeCompare(y.f.at)),b=L.filter(x=>x.f.done).sort((x,y)=>y.f.done.localeCompare(x.f.done)),one=({n,f})=>`<article class="item" style="border-left-color:${cc(n.cat)}">${ctag(n.cat)}<h4>${E(n.title)}</h4>${n.url?`<button class="li wide" data-a="url:${n.id}">確認するものを開く</button>`:''}${fixItem(n,f)}</article>`;
 return`<h2>修正希望</h2><p class="sub">古いものが上です。直したら「直しました」を押してください。</p>${a.map(one).join('')||'<p class="done">直し待ちはありません。</p>'}${b.length?`<details class="item"><summary>直したもの（${b.length}件）</summary>${b.map(one).join('')}</details>`:''}`},
-book(){return`<h2>名簿の管理</h2><p class="sub">お休み中の人は、確認の対象から外れます。</p>${D.people.map(p=>`<div class="item">${row(p)}<label class="ck"><input type="checkbox" id="o-${p.id}" data-a="off:${p.id}" ${p.off?'checked':''}>お休み中</label>${p.linked&&p.id!==D.me?`<button class="li" style="margin-top:8px" data-a="unlink:${p.id}">${S.sure===p.id?'もう一度押すと、登録を外します':'名前の選び間違いを直す'}</button>`:''}</div>`).join('')}<h3>人を足す</h3>${inp('name','名前（画面とグループに出る名前）','maxlength="30"')}<p></p><button class="go" data-a="add">名簿に足す</button>`}}};
+book(){return`<h2>名簿の管理</h2><p class="sub">お休み中の人は、確認の対象から外れます。</p>${D.people.map(p=>`<div class="item">${row(p)}<label class="ck"><input type="checkbox" id="o-${p.id}" data-a="off:${p.id}" ${p.off?'checked':''}>お休み中</label>${p.linked&&p.id!==D.me?`<button class="li" style="margin-top:8px" data-a="unlink:${p.id}">${S.sure===p.id?'もう一度押すと、登録を外します':'名前の選び間違いを直す'}</button>`:''}</div>`).join('')}<h3>人を足す</h3>${inp('name','呼び名（例：山口さん。画面とグループにこのまま出ます）','maxlength="30"')}<p></p><button class="go" data-a="add">名簿に足す</button>`}}};
 const about=()=>`<details class="item"${D.need?' open':''}><summary>このツールでの情報の扱い</summary>${(D.about||[]).map(([h,t])=>`<p><b>${E(h)}</b>\n${E(t)}</p>`).join('')}</details>`;
 const back='<button class="li" data-a="open:" style="margin-bottom:12px">一覧にもどる</button>';
 const O={

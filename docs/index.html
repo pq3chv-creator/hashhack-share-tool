@@ -44,7 +44,9 @@ summary{cursor:pointer;font-weight:700;min-height:32px}details{margin-top:26px}d
 .red,.off button:not(.li){border:1.5px solid var(--ng);color:var(--ng);font-weight:700}.off{display:grid;gap:10px;margin:8px 0}
 .keep{position:sticky;top:0;z-index:1;background:var(--bg);margin-bottom:12px}
 .li{border:1.5px solid var(--mainink);color:var(--mainink);font-weight:700}
-.wide{width:100%;margin-bottom:10px}
+.wide{width:100%;margin-bottom:10px}.fl{font-weight:600;overflow-wrap:anywhere}
+.pk{display:flex;align-items:center;gap:10px;justify-content:space-between;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:8px}.pk span{overflow-wrap:anywhere}
+#pick{display:block;margin:4px 0 14px}
 .done{color:var(--mainink);font-weight:700}
 .fx{background:var(--fx);border-radius:12px;padding:10px 12px;margin:10px 0}
 .fx>b{display:block;margin-bottom:4px}
@@ -97,10 +99,11 @@ if(!f.done&&(f.pid===D.me||D.admin)&&S.sure!=='f'+f.id)b+=S.sure==='d'+f.id?`<di
 return`<div class="fxi"><small>${E(nm(f.pid))}　${ft(f.at)}　${f.done?`<span class="done">直しました（${ft(f.done)}）</span>`:'<span class="tag ng">直し待ち</span>'}</small><p>${E(f.text)}</p>${b}</div>`};
 const fixes=n=>n.fixes.length?`<div class="fx"><b>修正希望（${n.fixes.length}件）</b>${n.fixes.map(f=>fixItem(n,f)).join('')}</div>`:'';
 const fixForm=n=>n.from===D.me?'':S.fixing===n.id?`<label for="fixtext">直してほしいこと</label><textarea id="fixtext" maxlength="1000" placeholder="例：3枚目の「Canva」のつづりが違います">${E(S.d.fixtext)}</textarea><p class="sub">書いた内容は、ほかの確認する人にも見えます。</p><div class="btns"><button class="go" data-a="fix:${n.id}">修正希望を送る</button><button class="li" data-a="fixno">やめる</button></div>`:`<button class="li wide" data-a="fixopen:${n.id}">修正希望を書く</button>`;
-const card=(n,b='',fx=true)=>`<article class="item" style="border-left-color:${cc(n.cat)}">${ctag(n.cat)}<span class="tag">${E(tl(n.to))} 宛</span><h4>${E(n.title)}</h4>${n.body?`<p>${E(n.body)}</p>`:''}${n.url?`<button class="li wide" data-a="url:${n.id}">共有物を開く</button>`:''}<p class="sub">${E(nm(n.from))} より　${ft(n.at)}</p>${fx?fixes(n):''}${b}</article>`;
+const card=(n,b='',fx=true)=>`<article class="item" style="border-left-color:${cc(n.cat)}">${ctag(n.cat)}<span class="tag">${E(tl(n.to))} 宛</span><h4>${E(n.title)}</h4>${n.body?`<p>${E(n.body)}</p>`:''}${n.url?`<button class="li wide" data-a="url:${n.id}">共有物を開く</button>`:''}${(n.files||[]).map((f,k)=>`<button class="li wide fl" data-a="file:${n.id}:${k}">${/\.pdf$/i.test(f.n)?'PDF':'写真'}を開く：${E(f.n)}</button>`).join('')}<p class="sub">${E(nm(n.from))} より　${ft(n.at)}</p>${fx?fixes(n):''}${b}</article>`;
 const acts=n=>{const m=D.me;if(n.from===m)return n.flowed?'':`<div class="btns"><button class="go" data-a="resend:${n.id}">まだ流していません。グループに流す</button><button class="li" data-a="redo:${n.id}">流さずに書き直す</button></div>`;
 if(!n.ids.includes(m))return fixForm(n);if(n.read[m])return`<p class="done">${ft(n.read[m])} に確認しました</p>${fixForm(n)}`;
 return`${wait(n).has(m)?'<p class="sub">修正希望を送りました。直ったら、もう一度見て「確認しました」を押してください。</p>':''}<div class="btns"><button class="go" data-a="read:${n.id}">${wait(n).has(m)?'確認しました':'確認しました（直しなし）'}</button>${fixForm(n)}</div>`};
+const picked=()=>[...(S.d.keep||[]),...(S.d.files||[])];
 const V={staff:{
 home(){const m=D.me,mn=D.notes.filter(n=>n.ids.includes(m)),a=mn.filter(n=>!n.read[m]),b=mn.filter(n=>n.read[m]),sent=D.notes.filter(n=>n.from===m),o=D.notes.filter(n=>n.from!==m&&!n.ids.includes(m)),
 more=(h,t,l,f)=>l.length?`<h3>${h}</h3>${t?`<p class="sub">${t}</p>`:''}${l.slice(0,3).map(f).join('')}${l.length>3?`<details class="item"><summary>前の共有も見る（${l.length-3}件）</summary>${l.slice(3).map(f).join('')}</details>`:''}`:'';
@@ -109,7 +112,7 @@ return`<div class="me">${av(P(m))}<span>${E(nm(m))}</span><button class="li" dat
 ${more('確認ずみの共有','',b,n=>card(n,acts(n)))}
 ${more('ほかの人宛ての共有','読むだけで大丈夫です。気づいたことがあれば修正希望も送れます。',o,n=>card(n,acts(n)))}
 ${sent.length?`<h3>自分が送った共有</h3>${sent.map(n=>card(n,acts(n))).join('')}`:''}${about()}`},
-send(){return`<h2>共有事項を送る</h2><label>分類</label><p class="sub">グループに届くお知らせが、この色になります。</p>${cats()}<label>だれに確認してもらいますか</label><p class="sub">選んだ人にだけ「確認しました」のボタンが出ます。内容は全員が読めます。</p>${chips(D.me)}${inp('title','題名','maxlength="60" placeholder="例：AI応用編 3章のスライド"')}${inp('url','共有物のリンク（なくても送れます）','inputmode="url" placeholder="https://"')}<label for="text">内容（なくても送れます）</label><textarea id="text" maxlength="3000" placeholder="例：特に5枚目の言い回しを見てください">${E(S.d.text)}</textarea><p class="sub">グループには分類・宛先・題名と、内容の初めの部分が流れます。</p><button class="go" data-a="chk">内容を確かめる</button>`}},
+send(){return`<h2>共有事項を送る</h2><label>分類</label><p class="sub">グループに届くお知らせが、この色になります。</p>${cats()}<label>だれに確認してもらいますか</label><p class="sub">選んだ人にだけ「確認しました」のボタンが出ます。内容は全員が読めます。</p>${chips(D.me)}${inp('title','題名','maxlength="60" placeholder="例：AI応用編 3章のスライド"')}${inp('url','共有物のリンク（なくても送れます）','inputmode="url" placeholder="https://"')}<label for="pick">写真・PDF（なくても送れます）</label><p class="sub">5個まで、1つ10MBまで（合わせて20MBまで）。鶴田のGoogleドライブに保存され、リンクを知っている人が見られるようになります。</p>${picked().map((f,k)=>`<div class="pk"><span>${E(f.n||f.name)}</span><button class="li" data-a="unpick:${k}">外す</button></div>`).join('')}${picked().length<5?`<input type="file" id="pick" data-a="pick" accept="image/*,application/pdf" multiple>`:''}<label for="text">内容（なくても送れます）</label><textarea id="text" maxlength="3000" placeholder="例：特に5枚目の言い回しを見てください">${E(S.d.text)}</textarea><p class="sub">グループには分類・宛先・題名と、内容の初めの部分が流れます。</p><button class="go" data-a="chk">内容を確かめる</button>`}},
 admin:{
 read(){return`<h2>共有事項の確認</h2>${D.notes.map(n=>{const a=all(n).length,y=yet(n).length,w=wait(n).size,r=a-y-w;return`<article class="item" style="border-left-color:${cc(n.cat)}">${ctag(n.cat)}<span class="tag ${y?'ng':''}">${y?`まだ ${y}人`:w?'まだの人はいません':'全員が確認ずみ'}</span>${w?`<span class="tag ng">直し待ち ${open(n)}件</span>`:''}<h4>${E(n.title)}</h4>${bar(r,a)}<p class="sub">${a}人のうち${r}人が確認　${E(nm(n.from))}　${ft(n.at)}</p><button class="li" data-a="open:n:${n.id}">くわしく見る</button></article>`}).join('')||'<p>まだ共有はありません。</p>'}`},
 fix(){const L=D.notes.flatMap(n=>n.fixes.map(f=>({n,f}))),a=L.filter(x=>!x.f.done).sort((x,y)=>x.f.at.localeCompare(y.f.at)),b=L.filter(x=>x.f.done).sort((x,y)=>y.f.done.localeCompare(x.f.done)),one=({n,f})=>`<article class="item" style="border-left-color:${cc(n.cat)}">${ctag(n.cat)}<h4>${E(n.title)}</h4>${n.url?`<button class="li wide" data-a="url:${n.id}">共有物を開く</button>`:''}${fixItem(n,f)}</article>`;
@@ -119,7 +122,7 @@ const about=()=>`<details class="item"${D.need?' open':''}><summary>このツー
 const back='<button class="li" data-a="open:" style="margin-bottom:12px">一覧にもどる</button>';
 const O={
 one(i){const n=D.notes.find(x=>x.id===i);return`${back}${card(n,acts(n))}`},
-chk(){const d=S.d,n=who(d.to,D.me).length,x={cat:d.cat,to:d.to,title:d.title,body:d.text?.trim(),url:d.url?.trim(),from:D.me,at:'',fixes:[]};return`<button class="li keep" data-a="open:">もどって書き直す</button><h2>この内容で送りますか</h2><p class="sub">グループに流れたお知らせは、あとから消せません。</p>${card(x,`<p class="sub">確認する人：${n}人</p>`,false)}<p class="sub">送り先を選ぶ画面が出たら、講座のグループを選んでください。</p><button class="go" data-a="post">この内容で送る</button>`},
+chk(){const d=S.d,n=who(d.to,D.me).length,x={cat:d.cat,to:d.to,title:d.title,body:d.text?.trim(),url:d.url?.trim(),files:picked().map(f=>({n:f.n||f.name})),from:D.me,at:'',fixes:[]};return`<button class="li keep" data-a="open:">もどって書き直す</button><h2>この内容で送りますか</h2><p class="sub">グループに流れたお知らせは、あとから消せません。</p>${card(x,`<p class="sub">確認する人：${n}人</p>`,false)}<p class="sub">送り先を選ぶ画面が出たら、講座のグループを選んでください。</p><button class="go" data-a="post">この内容で送る</button>`},
 n(i){const n=D.notes.find(x=>x.id===i),y=yet(n),w=all(n).filter(p=>wait(n).has(p.id)&&!n.read[p.id]),d=all(n).filter(p=>n.read[p.id]);return`${back}${card(n)}<h3>まだの人（${y.length}人）</h3>${y.map(p=>row(p)).join('')||'<p class="done">まだの人はいません</p>'}${y.length?`<p></p><button class="go" data-a="again:${i}">まだの人の名前をグループに流す</button>`:''}${w.length?`<h3>直し待ちの人（${w.length}人）</h3><p class="sub">修正希望を直すまで、「まだの人」には入りません。</p>${w.map(p=>row(p,'','修正希望を送っています')).join('')}`:''}<h3>確認した人（${d.length}人）</h3>${d.map(p=>row(p,'',ft(n.read[p.id])+' に確認')).join('')}<h3>この共有を消す</h3><p class="sub">みんなの画面から消えます。グループに流れたお知らせは残ります。</p>${S.sure==='x'+i?`<div class="off"><button data-a="del:${i}:1">グループに知らせて消す</button><button data-a="del:${i}:0">知らせずに消す</button><button class="li" data-a="nodel">やめる</button></div>`:`<button class="red" data-a="nodel:x${i}">この共有を消す</button>`}`}};
 const T={staff:[['home','ホーム'],['send','共有する']],admin:[['read','共有の確認'],['fix','修正希望'],['book','名簿']]};
 const plain=(h,p)=>{$('seg').hidden=true;$('nav').innerHTML='';$('page').innerHTML=`<h2>${E(h)}</h2>${p}`};
@@ -149,17 +152,23 @@ claim(i){if(S.sure!==i){S.sure=i;return draw()}S.sure=null;call('claim',{id:i},'
 to(v){let a=S.d.to;if(v==='all')a=['all'];else{a=a.filter(x=>x!=='all');a=a.includes(v)?a.filter(x=>x!==v):[...a,v]}S.d.to=a.length?a:['all'];draw()},
 cat(v){S.d.cat=v;draw()},
 url(i){const n=D.notes.find(x=>x.id===i);if(n?.url)liff.openWindow({url:n.url,external:true})},
+file(i,k){const f=D.notes.find(x=>x.id===i)?.files?.[k];if(f?.u)liff.openWindow({url:f.u,external:true})},
+pick(){const d=S.d,a=[...$('pick').files],ng=a.find(f=>!/^(image\/|application\/pdf$)/.test(f.type)),big=a.find(f=>f.size>10485760);
+if(ng)say('付けられるのは写真とPDFだけです');else if(big)say('写真・PDFは1つ10MBまでです');else if(picked().length+a.length>5)say('写真・PDFは5個までです');else if([...(d.files||[]),...a].reduce((t,f)=>t+f.size,0)>20971520)say('一度に送れる写真・PDFは、合わせて20MBまでです');else d.files=[...(d.files||[]),...a];draw()},
+unpick(k){const d=S.d,n=(d.keep||[]).length;k=+k;if(k<n)d.keep.splice(k,1);else d.files.splice(k-n,1);draw()},
 read(i){call('read',{id:i},'確認した記録を残しました')},
 fixopen(i){S.fixing=i;S.d.fixtext='';draw();$('fixtext')?.focus()},fixno(){S.fixing=null;draw()},
 async fix(i){if(!S.d.fixtext?.trim())return say('直してほしいことを書いてください');const r=await call('fix',{id:i,text:S.d.fixtext});if(!r)return;S.fixing=null;S.d.fixtext='';draw();say('修正希望を送りました')},
 async fixed(i,tell){S.sure=null;const r=await call('fixed',{id:i},tell==='1'?'':'直しました、を記録しました');if(r&&tell==='1')await flow('fixed',i,r.card)},
 delfix(i){S.sure=null;call('delfix',{id:i},'取り下げました')},
-async post(){const d=S.d,r=await call('post',{cat:d.cat,to:d.to,title:d.title,url:d.url,body:d.text});if(!r)return;d.title=d.text=d.url='';d.to=['all'];S.open=null;S.tab.staff='home';draw(1);await flow('note',r.posted,r.card)},
+async post(){const d=S.d,rd=f=>new Promise((ok,ng)=>{const r=new FileReader();r.onload=()=>ok({name:f.name,type:f.type,data:String(r.result).split(',')[1]});r.onerror=ng;r.readAsDataURL(f)});
+let files;try{files=await Promise.all((d.files||[]).map(rd))}catch{return say('写真・PDFを読みこめませんでした。選び直してください')}
+const r=await call('post',{cat:d.cat,to:d.to,title:d.title,url:d.url,body:d.text,files,keep:d.keep||[]});if(!r)return;d.title=d.text=d.url='';d.files=[];d.keep=[];d.to=['all'];S.open=null;S.tab.staff='home';draw(1);await flow('note',r.posted,r.card)},
 async resend(i){const r=await call('card',{id:i});if(r)await flow('note',i,r.card)},
 async again(i){const r=await call('again',{id:i});if(r)await flow('again',i,r.card)},
 off(i){call('person',{id:i,off:!P(i).off},'変えました')},unlink(i){if(S.sure!==i){S.sure=i;return draw()}S.sure=null;call('person',{id:i,unlink:true},'登録を外しました。本人がもう一度選べます')},
 async add(){if(await call('addperson',{name:S.d.name},'名簿に足しました')){S.d.name='';draw()}},
-async redo(i){const x=D.notes.find(x=>x.id===i);const r=await call('redo',{id:i});if(!r)return;Object.assign(S.d,{cat:x.cat,title:x.title,url:x.url,text:x.body,to:x.to});S.open=null;S.tab.staff='send';draw(1)},
+async redo(i){const x=D.notes.find(x=>x.id===i);const r=await call('redo',{id:i});if(!r)return;Object.assign(S.d,{cat:x.cat,title:x.title,url:x.url,text:x.body,to:x.to,keep:[...(x.files||[])],files:[]});S.open=null;S.tab.staff='send';draw(1)},
 nodel(v){S.sure=v||null;draw();shown=Date.now()},
 async del(i,tell){if(tell==='1'){const r=await call('offcard',{id:i});if(!r)return;if(!await flow('notes',i,r.card))return say('グループに流さなかったので、まだ消していません')}S.sure=null;S.open=null;await call('delnote',{id:i},'消しました')},
 chk(){const d=S.d,no=!d.cat?'分類を選んでください':!d.title?.trim()?'題名を書いてください':d.url?.trim()&&!/^https:\/\/\S+$/.test(d.url.trim())?'リンクは https:// から始まるURLを貼ってください':'';
